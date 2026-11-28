@@ -78,3 +78,21 @@ def test_analytics_charts_render_with_data(tmp_path, monkeypatch):
     app = _load_demo(_fresh(tmp_path, monkeypatch))
     assert not app.exception
     assert app.subheader[0].value == "Matching assessments"
+
+
+def test_entrypoint_renders_again_on_every_rerun(tmp_path, monkeypatch):
+    """Regression: `import app.main` rendered once, then a blank page on reruns."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    entrypoint = Path(__file__).resolve().parents[1] / "streamlit_app.py"
+
+    app = AppTest.from_file(entrypoint).run(timeout=30)
+    assert app.title[0].value == "FinXum"
+
+    app.run(timeout=30)
+    assert not app.exception
+    assert app.title[0].value == "FinXum"
+
+    app.sidebar.radio[0].set_value("Methodology").run(timeout=30)
+    assert not app.exception
+    assert app.header[0].value == "Methodology"

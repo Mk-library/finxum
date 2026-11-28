@@ -20,6 +20,13 @@ TEMPLATE_CSV = (
 )
 
 
+def _parse_date(raw: str, column: str) -> date:
+    try:
+        return date.fromisoformat(raw.strip())
+    except (ValueError, AttributeError):
+        raise ValueError(f"{column} must be a date like 2026-01-31 (got {raw!r})") from None
+
+
 @dataclass
 class BulkParseResult:
     assessments: list[dict] = field(default_factory=list)
@@ -46,8 +53,8 @@ def parse_bulk_csv(text: str, existing_references: set[str] | None = None) -> Bu
             if not reference:
                 raise ValueError("reference is empty")
             amount = float(raw["amount"])
-            issue = date.fromisoformat(raw["issue_date"].strip())
-            due = date.fromisoformat(raw["due_date"].strip())
+            issue = _parse_date(raw["issue_date"], "issue_date")
+            due = _parse_date(raw["due_date"], "due_date")
             late = int(raw["prior_late_payments"])
             scored = calculate_risk(amount, issue, due, late)
         except (ValueError, TypeError, AttributeError) as exc:
