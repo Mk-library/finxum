@@ -53,3 +53,11 @@ def test_row_limit_enforced():
     result = parse_bulk_csv(header + body)
     assert len(result.assessments) == MAX_ROWS
     assert any("Row limit" in e for e in result.errors)
+
+
+def test_bad_date_message_is_readable():
+    text = (
+        "reference,amount,issue_date,due_date,prior_late_payments\n"
+        "X,100,not-a-date,2026-01-31,0\n"
+    )
+    assert "issue_date must be a date like 2026-01-31" in parse_bulk_csv(text).errors[0]
