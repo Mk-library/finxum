@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 
-from sqlalchemy import Column, Float, Integer, MetaData, String, Table, Text, create_engine, insert, select
+from sqlalchemy import Column, Float, Integer, MetaData, String, Table, Text, create_engine, delete, insert, select
 from sqlalchemy.engine import Engine
 
 _metadata = MetaData()
@@ -93,3 +93,15 @@ def list_assessments(db_path: str = "finxum.db") -> list[dict]:
             select(risk_assessments).order_by(risk_assessments.c.id.desc())
         ).mappings().all()
     return [dict(row) for row in rows]
+
+
+def delete_assessments(ids: list[int], db_path: str = "finxum.db") -> int:
+    """Delete assessments by id and return how many rows were removed."""
+    if not ids:
+        return 0
+    engine = _get_engine(_resolve_url(db_path))
+    with engine.begin() as conn:
+        result = conn.execute(
+            delete(risk_assessments).where(risk_assessments.c.id.in_([int(i) for i in ids]))
+        )
+        return int(result.rowcount or 0)
