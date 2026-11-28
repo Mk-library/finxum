@@ -43,6 +43,12 @@ risk_assessments = Table(
 
 def _resolve_url(db_path: str) -> str:
     if "://" in db_path:
+        # Hosted Postgres dashboards (Supabase, Neon, ...) hand out plain
+        # "postgresql://" URLs; SQLAlchemy would then look for psycopg2, which
+        # is not installed. Route them to the psycopg (v3) driver we ship.
+        for prefix in ("postgres://", "postgresql://"):
+            if db_path.startswith(prefix):
+                return "postgresql+psycopg://" + db_path[len(prefix):]
         return db_path
     # Resolve to an absolute path (relative to cwd at call time, same as the
     # historical sqlite3.connect(db_path) behaviour) before it becomes an
@@ -57,6 +63,17 @@ def _resolve_url(db_path: str) -> str:
 
 @lru_cache(maxsize=64)
 def _get_engine(url: str) -> Engine:
+    if url.startswith("postgresql+psycopg"):
+        return create_engine(
+            url,
+            future=True,
+            # Drop dead connections instead of failing the first request after
+            # the pooler/database closed an idle one.
+            pool_pre_ping=True,
+            # Poolers in transaction mode (e.g. Supabase port 6543) cannot
+            # keep server-side prepared statements across connections.
+            connect_args={"prepare_threshold": None},
+        )
     return create_engine(url, future=True)
 
 
