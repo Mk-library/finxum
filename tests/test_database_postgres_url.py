@@ -18,6 +18,7 @@ def test_explicit_driver_and_other_urls_are_left_alone():
 
 
 def test_postgres_engine_disables_prepared_statements_without_connecting():
+    pytest.importorskip("psycopg")
     engine = _get_engine("postgresql+psycopg://u:p@localhost:6543/postgres")
     assert engine.dialect.driver == "psycopg"
     assert engine.pool._pre_ping is True
